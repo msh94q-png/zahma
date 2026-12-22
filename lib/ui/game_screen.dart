@@ -452,9 +452,10 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         Expanded(
           child: Btn(
             onTap: _hint,
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(S.vip ? 'تلميحة' : (_freeHint ? 'تلميحة مجانية' : 'تلميحة بإعلان')),
-            ]),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(S.vip ? 'تلميحة' : (_freeHint ? 'تلميحة مجانية' : 'تلميحة بإعلان'), maxLines: 1),
+            ),
           ),
         ),
         const SizedBox(width: 12),

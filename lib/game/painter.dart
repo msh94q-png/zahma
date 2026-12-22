@@ -74,6 +74,7 @@ class BoardPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     c = canvas;
+    canvas.clipRect(Offset.zero & size); // keep palms and props off the header and buttons
     g.layout(size);
     final l = g.level;
     if (l == null) {
