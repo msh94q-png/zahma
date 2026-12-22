@@ -1,0 +1,26 @@
+name: App Store Connect setup
+
+# Registers the bundle id, or creates the in-app purchases (tools/asc.py).
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: "bundle | app | iap"
+        required: true
+        default: bundle
+
+jobs:
+  asc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          python3 -m venv /tmp/v && /tmp/v/bin/pip install -q pyjwt cryptography
+          printf '%s\n' "$ASC_KEY_P8" > /tmp/key.p8
+          ASC_KEY_PATH=/tmp/key.p8 /tmp/v/bin/python tools/asc.py ${{ inputs.step }} docs/iap_review.png
+          rm -f /tmp/key.p8
