@@ -19,7 +19,7 @@
 • تحدي اليوم: نفس الزحمة للكل، وانسخ نتيجتك وشاركها مع ربعك
 • تلميحة مجانية كل يوم
 
-VIP زحمة (اختياري): بدون إعلانات، تلميحات بلا حد، قلب رابع، لقب ذهبي والوايت الذهبي.
+VIP زحمة (اختياري): تلميحات بلا حد، قلب زيادة إذا انصدمت، قلب رابع، لقب ذهبي والوايت الذهبي.
 الاشتراك يتجدد تلقائياً ويتلغى من إعدادات حسابك في أي وقت.
 
 ## Keywords (AR, ≤100 chars)
@@ -31,16 +31,14 @@ VIP زحمة (اختياري): بدون إعلانات، تلميحات بلا �
 ## In-app purchases (create in App Store Connect)
 | Product ID | Type | Name | Price (SAR, tentative) |
 |---|---|---|---|
-| zahma_noads | Non-consumable | بدون إعلانات | 18.99 |
 | zahma_vip_weekly | Auto-renewable (group «VIP زحمة») | VIP أسبوعي | 8.99 |
 | zahma_vip_monthly | Auto-renewable (group «VIP زحمة») | VIP شهري | 24.99 |
 
-## App Privacy (because of AdMob)
-Data used for third-party advertising, not linked to the user: Identifiers (Device ID), Usage Data (Product Interaction, Advertising Data), Diagnostics (Crash/Performance), Coarse Location.
-No account, no sign-in, no data sent to our own servers.
+## App Privacy
+Data Not Collected (first release has no ads, no analytics, no account).
+When AdMob is added later: declare Identifiers, Usage Data, Diagnostics, Coarse Location for third-party advertising, and bring back zahma_noads.
 
 ## Before submitting for review
-- Real AdMob app id + unit ids (owner creates the AdMob account) replace Google test ids in
-  `lib/services/ads.dart`, `ios/Runner/Info.plist` (GADApplicationIdentifier), `android/app/src/main/AndroidManifest.xml`.
+- Ads are out of the first release; the AdMob code is kept in tool/later/ads_admob.dart.txt.
 - Privacy policy + support URL hosted (GitHub Pages, like Zombie Room).
 - Screenshots 6.9" (1320×2868) or 6.5" (1284×2778), opaque JPG.

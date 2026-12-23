@@ -7,7 +7,7 @@ class Pid {
   static const noAds = 'zahma_noads'; // one-time (non-consumable)
   static const vipWeek = 'zahma_vip_weekly'; // auto-renewing subscription
   static const vipMonth = 'zahma_vip_monthly'; // auto-renewing subscription
-  static const all = {noAds, vipWeek, vipMonth};
+  static const all = {vipWeek, vipMonth}; // noAds returns with ads in a later update
 }
 
 class Iap {

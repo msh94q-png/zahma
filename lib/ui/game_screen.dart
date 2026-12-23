@@ -10,7 +10,6 @@ import '../game/game.dart';
 import '../game/level.dart';
 import '../game/painter.dart';
 import '../game/titles.dart';
-import '../services/ads.dart';
 import '../services/iap.dart';
 import '../services/save.dart';
 import '../services/sfx.dart';
@@ -40,7 +39,6 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   double _last = 0;
   int _shownSec = -1;
   int _lastTheme = -1;
-  int _lastAdMs = 0, _adsShown = 0;
 
   Ov ov = Ov.start;
   String? tip, toast, bubble;
@@ -179,24 +177,10 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     Future.delayed(const Duration(milliseconds: 500), () => setState(() => ov = Ov.lose));
   }
 
-  /// Rewarded ad, or straight to the reward for VIP players.
-  Future<void> _reward(VoidCallback give) async {
-    if (S.vip) {
-      give();
-      return;
-    }
-    final r = await Ads.i.showRewarded();
-    if (r == null) {
-      _toast('ما فيه إعلان جاهز الحين، خذها هدية علينا');
-      give();
-    } else if (r) {
-      give();
-    } else {
-      _toast('لازم تكمّل الإعلان عشان تاخذ الجائزة');
-    }
-  }
+  /// This release has no ads: free players get a few hints a day, VIP gets them all.
+  static const freeHintsPerDay = 3;
 
-  bool get _freeHint => S.freeHintDay != _today;
+  int get _hintsLeft => S.freeHintDay != _today ? freeHintsPerDay : math.max(0, freeHintsPerDay - S.freeHintsUsed);
 
   void _hint() {
     if (g.over) return;
@@ -210,32 +194,29 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
 
     if (S.vip) {
       give();
-    } else if (_freeHint) {
-      S.freeHintDay = _today;
+    } else if (_hintsLeft > 0) {
+      if (S.freeHintDay != _today) {
+        S.freeHintDay = _today;
+        S.freeHintsUsed = 0;
+      }
+      S.freeHintsUsed++;
       S.save();
       give();
-      _toast('هذي تلميحتك المجانية اليوم');
+      final left = _hintsLeft;
+      _toast(left == 0 ? 'خلصت تلميحات اليوم، ترجع بكرة' : 'باقي لك ${ar(left)} تلميحات اليوم');
     } else {
-      _reward(give);
+      _toast('تلميحات اليوم خلصت. مع VIP تلميحاتك بلا حد');
+      setState(() => ov = Ov.shop);
     }
   }
 
-  Future<void> _next() async {
+  void _next() {
     setState(() => ov = Ov.none);
     S.plays++;
     S.save();
-    // Light ads: none in the first 5 levels, then one every 3 levels,
-    // at least 2 minutes apart, and never right after a new title.
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
-    final afterTitle = isNewTitle(S.lvl - 1);
-    final adTime = !S.noAds && !S.vip && S.lvl > 6 && S.plays % 3 == 0 && !afterTitle && nowMs - _lastAdMs > 120000;
-    if (adTime) {
-      _lastAdMs = nowMs;
-      _adsShown++;
-      await Ads.i.showInterstitial();
-    }
     _startLevel(false);
-    if (adTime && _adsShown % 2 == 0) setState(() => ov = Ov.offer);
+    // A gentle VIP reminder now and then, never right after a new title.
+    if (!S.vip && S.lvl > 8 && S.plays % 10 == 0 && !isNewTitle(S.lvl - 1)) setState(() => ov = Ov.offer);
   }
 
   String _shareText() {
@@ -454,7 +435,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
             onTap: _hint,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(S.vip ? 'تلميحة' : (_freeHint ? 'تلميحة مجانية' : 'تلميحة بإعلان'), maxLines: 1),
+              child: Text(S.vip ? 'تلميحة' : (_hintsLeft > 0 ? 'تلميحة (${ar(_hintsLeft)})' : 'تلميحة VIP'), maxLines: 1),
             ),
           ),
         ),
@@ -519,14 +500,16 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
           Ov.lose => [
               Text('انصدمت ${ar(g.maxLives)} مرات!', textAlign: TextAlign.center, style: titleStyle),
               Text(loseLine, textAlign: TextAlign.center, style: bodyStyle),
-              Btn.text(S.vip ? 'كمّل · قلب زيادة (VIP)' : 'كمّل بإعلان · قلب زيادة', () {
+              Btn.text(S.vip ? 'كمّل · قلب زيادة (VIP)' : 'كمّل بقلب زيادة مع VIP', () {
+                if (!S.vip) {
+                  setState(() => ov = Ov.shop);
+                  return;
+                }
                 setState(() => ov = Ov.none);
-                _reward(() {
-                  g.lives = 1;
-                  g.over = false;
-                  _toast('رجع لك قلب، ركّز!');
-                  setState(() {});
-                });
+                g.lives = 1;
+                g.over = false;
+                _toast('رجع لك قلب، ركّز!');
+                setState(() {});
               }, kind: BtnKind.red),
               Btn.text('أعد المرحلة', () {
                 setState(() => ov = Ov.none);
@@ -548,8 +531,8 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
             ],
           Ov.shop => _shop(),
           Ov.offer => [
-              const Text('زهقت من الإعلانات؟', textAlign: TextAlign.center, style: titleStyle),
-              Text('شيلها للأبد بـ ${Iap.i.price(Pid.noAds, '١٩ ر.س')}، أو صر VIP وخذ تلميحات بلا حد وقلب زيادة.',
+              const Text('جرّب VIP زحمة', textAlign: TextAlign.center, style: titleStyle),
+              const Text('تلميحات بلا حد، وقلب زيادة إذا انصدمت، ولقب ذهبي يميّزك.',
                   textAlign: TextAlign.center, style: bodyStyle),
               Btn.text('شوف العروض', () => setState(() => ov = Ov.shop)),
               Btn.text('لا، كمّل اللعب', () => setState(() => ov = Ov.none), kind: BtnKind.ghost),
@@ -580,22 +563,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
       };
 
   List<Widget> _shop() {
-    final ownNoAds = S.noAds || S.vip;
     final week = S.vipPlan == 'w';
-    Widget item(String title, String desc, Widget action) => Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: cBg, borderRadius: BorderRadius.circular(14)),
-          child: Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-                Text(desc, style: const TextStyle(fontSize: 14, color: cMute, height: 1.4)),
-              ]),
-            ),
-            const SizedBox(width: 10),
-            action,
-          ]),
-        );
     Widget plan(bool w) => Expanded(
           child: GestureDetector(
             onTap: () => setState(() => S.vipPlan = w ? 'w' : 'm'),
@@ -617,14 +585,6 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         );
     return [
       const Text('المتجر', textAlign: TextAlign.center, style: titleStyle),
-      item(
-          'بدون إعلانات',
-          'تختفي الإعلانات بين المراحل للأبد. التلميحة والقلب بالإعلان يبقون اختياريين.',
-          SizedBox(
-              width: 96,
-              child: Btn.text(S.vip ? 'ضمن VIP' : (S.noAds ? 'مفعّل' : Iap.i.price(Pid.noAds, '١٩ ر.س')),
-                  ownNoAds ? null : () => _buy(Pid.noAds),
-                  kind: BtnKind.gold))),
       Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: cBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cGold, width: 2)),
@@ -640,8 +600,8 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
           ]),
           const SizedBox(height: 6),
           for (final p in const [
-            'بدون أي إعلان، حتى التلميحة والقلب يجونك فوراً',
-            'تلميحات بلا حد بدون إعلانات',
+            'تلميحات بلا حد',
+            'إذا انصدمت، كمّل بقلب زيادة بدل ما تعيد',
             'لقب VIP ذهبي',
             'قلب رابع في كل مرحلة',
             'الوايت الذهبي في الشوارع',
@@ -661,7 +621,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         GestureDetector(
           onTap: () async {
             await Iap.i.restore();
-            _toast(S.vip || S.noAds ? 'مشترياتك مفعّلة' : 'دوّرنا على مشترياتك السابقة');
+            _toast(S.vip ? 'اشتراكك مفعّل' : 'دوّرنا على مشترياتك السابقة');
           },
           child: const Padding(
               padding: EdgeInsets.all(8),

@@ -12,7 +12,7 @@ class Save {
   int vipUntil = 0; // ms since epoch
   String vipPlan = 'w';
   int dailyKey = 0, dailyT = 0, dailyCr = 0;
-  int freeHintDay = 0;
+  int freeHintDay = 0, freeHintsUsed = 0;
 
   bool get vip => DateTime.now().millisecondsSinceEpoch < vipUntil;
 
@@ -36,6 +36,7 @@ class Save {
       dailyT = m['dailyT'] ?? 0;
       dailyCr = m['dailyCr'] ?? 0;
       freeHintDay = m['freeHintDay'] ?? 0;
+      freeHintsUsed = m['freeHintsUsed'] ?? 0;
     } catch (_) {}
   }
 
@@ -55,6 +56,7 @@ class Save {
           'dailyT': dailyT,
           'dailyCr': dailyCr,
           'freeHintDay': freeHintDay,
+          'freeHintsUsed': freeHintsUsed,
         }));
   }
 }

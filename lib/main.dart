@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import 'services/ads.dart';
 import 'services/iap.dart';
 import 'services/save.dart';
 import 'services/sfx.dart';
@@ -13,9 +12,8 @@ Future<void> main() async {
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
   await Save.i.load();
   runApp(const ZahmaApp());
-  // Ads, store and sounds load in the background so the game opens at once.
+  // Store and sounds load in the background so the game opens at once.
   Sfx.init();
-  Ads.i.init();
   Iap.i.init();
 }
 
