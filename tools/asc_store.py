@@ -77,5 +77,31 @@ patch("apps", APP, {"contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTEN
 
 for b in call("GET", "/v1/builds", **{"filter[app]": APP, "limit": 5, "include": "preReleaseVersion"})["data"] or []:
     print("build", b["attributes"]["version"], b["attributes"]["processingState"])
-print("price set:", bool(call("GET", f"/v1/apps/{APP}/appPriceSchedule").get("data")))
+# free in every country (set once)
+sched = call("GET", f"/v1/apps/{APP}/appPriceSchedule").get("data")
+if not (sched and call("GET", f"/v1/appPriceSchedules/{sched['id']}/manualPrices").get("data")):
+    free = next(p for p in call("GET", f"/v1/apps/{APP}/appPricePoints", **{"filter[territory]": "SAU", "limit": 200})["data"] if float(p["attributes"]["customerPrice"]) == 0)
+    r = call("POST", "/v1/appPriceSchedules", {"data": {"type": "appPriceSchedules", "relationships": {"app": ref("apps", APP), "baseTerritory": ref("territories", "SAU"),
+             "manualPrices": {"data": [{"type": "appPrices", "id": "${p}"}]}}},
+             "included": [{"type": "appPrices", "id": "${p}", "attributes": {"startDate": None}, "relationships": {"appPricePoint": ref("appPricePoints", free["id"])}}]})
+    print("price free", "saved" if r["data"] else "FAILED")
+have = call("GET", f"/v1/apps/{APP}/appAvailabilityV2")
+if not have.get("data"):
+    FAILED -= 1   # "not set yet" answers with an error
+    terr = [t["id"] for t in call("GET", "/v1/territories", limit=200)["data"]]
+    r = call("POST", "/v2/appAvailabilities", {"data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": True},
+             "relationships": {"app": ref("apps", APP), "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": "${%s}" % t} for t in terr]}}},
+             "included": [{"type": "territoryAvailabilities", "id": "${%s}" % t, "attributes": {"available": True}, "relationships": {"territory": ref("territories", t)}} for t in terr]})
+    print("countries", len(terr), "saved" if r["data"] else "FAILED")
+
+# age rating: none of the listed content is in the game
+BOOL = {"advertising", "ageAssurance", "gambling", "healthOrWellnessTopics", "lootBox", "messagingAndChat", "parentalControls", "unrestrictedWebAccess", "userGeneratedContent",
+        "socialMedia", "socialMediaAgeRestricted", "sharedLocation", "locationSharing"}
+SKIP = {"kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl", "seventeenPlus", "gamblingAndContests"}
+for info in call("GET", f"/v1/apps/{APP}/appInfos")["data"] or []:
+    if info["attributes"].get("appStoreState") in ("READY_FOR_SALE", "READY_FOR_DISTRIBUTION"): continue
+    age = call("GET", f"/v1/appInfos/{info['id']}/ageRatingDeclaration")["data"]
+    empty = {k for k, v in age["attributes"].items() if v is None and k not in SKIP}
+    print("age fields state:", sorted(empty))
+    if empty: patch("ageRatingDeclarations", age["id"], {k: (False if k in BOOL else "NONE") for k in empty})
 print("FAILED STEPS:", FAILED)
