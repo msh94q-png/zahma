@@ -96,7 +96,7 @@ if not have.get("data"):
     print("countries", len(terr), "saved" if r["data"] else "FAILED")
 
 # age rating: none of the listed content is in the game
-BOOL = {"advertising", "ageAssurance", "gambling", "healthOrWellnessTopics", "lootBox", "messagingAndChat", "parentalControls", "unrestrictedWebAccess", "userGeneratedContent",
+BOOL = {"datingAndRelationships", "advertising", "ageAssurance", "gambling", "healthOrWellnessTopics", "lootBox", "messagingAndChat", "parentalControls", "unrestrictedWebAccess", "userGeneratedContent",
         "socialMedia", "socialMediaAgeRestricted", "sharedLocation", "locationSharing"}
 SKIP = {"kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl", "seventeenPlus", "gamblingAndContests", "gracRatingClassificationNumber"}
 for info in call("GET", f"/v1/apps/{APP}/appInfos")["data"] or []:
