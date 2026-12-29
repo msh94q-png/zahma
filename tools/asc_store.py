@@ -24,7 +24,7 @@ def call(method, path, body=None, **params):
             return json.loads(r.read() or b"{}")
     except urllib.error.HTTPError as e:
         FAILED += 1
-        print(f"! {method} {path} -> {e.code} {e.read().decode()[:600]}")
+        print(f"! {method} {path} -> {e.code} {" ".join(e.read().decode().split())[:600]}")
         return {"data": None}
 
 def patch(kind, id_, attrs, rel=None):
@@ -61,7 +61,8 @@ for loc in call("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations
 
 review = call("GET", f"/v1/appStoreVersions/{vid}/appStoreReviewDetail").get("data")
 attrs = {"notes": C["notes"], "demoAccountRequired": False}
-if review: patch("appStoreReviewDetails", review["id"], attrs)
+if review and review["attributes"].get("notes") == C["notes"]: print("review notes already saved")
+elif review: patch("appStoreReviewDetails", review["id"], attrs)
 else:
     r = call("POST", "/v1/appStoreReviewDetails", {"data": {"type": "appStoreReviewDetails", "attributes": attrs, "relationships": {"appStoreVersion": ref("appStoreVersions", vid)}}})
     print("review notes", "saved" if r["data"] else "FAILED")
@@ -97,7 +98,7 @@ if not have.get("data"):
 # age rating: none of the listed content is in the game
 BOOL = {"advertising", "ageAssurance", "gambling", "healthOrWellnessTopics", "lootBox", "messagingAndChat", "parentalControls", "unrestrictedWebAccess", "userGeneratedContent",
         "socialMedia", "socialMediaAgeRestricted", "sharedLocation", "locationSharing"}
-SKIP = {"kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl", "seventeenPlus", "gamblingAndContests"}
+SKIP = {"kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl", "seventeenPlus", "gamblingAndContests", "gracRatingClassificationNumber"}
 for info in call("GET", f"/v1/apps/{APP}/appInfos")["data"] or []:
     if info["attributes"].get("appStoreState") in ("READY_FOR_SALE", "READY_FOR_DISTRIBUTION"): continue
     age = call("GET", f"/v1/appInfos/{info['id']}/ageRatingDeclaration")["data"]
