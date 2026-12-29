@@ -1,0 +1,22 @@
+{
+ "app": "6850897285",
+ "version": "1.0",
+ "new_version": "1.0.0",
+ "locales": {
+  "ar-SA": {
+   "subtitle": "لغز سيارات بنكهة خليجية",
+   "promotionalText": "تحدي اليوم نزل! فك زحمة اليوم بأقل صدمات، وشارك نتيجتك مع ربعك.",
+   "keywords": "سيارات,لغز,ألغاز,مواقف,طريق,مرور,باركنق,ذكاء,تفكير,خليجي,سعودي,عربي,تحدي,بدون نت",
+   "description": "زحمة؟ ولا يهمك!\nطلّع السيارات من الزحمة وحدة وحدة. كل سيارة تمشي على اتجاه سهمها، فاختار الترتيب الصح… وإذا صدمت أحد بتسمع العلوم من السواق!\n\n• مراحل ما تخلص، وتصعب معك شوي شوي\n• ست خرائط: الحي، البر، الكورنيش، مواقف المول، الليل، ويوم المطر\n• جيوب ووانيتات، وباص المدرسة، ووايت الموية، وشاحنة الجمال، والشرطة والإسعاف\n• لقب جديد كل ٥ مراحل: من «متدرب» لين «ملك الزحمة»\n• تحدي اليوم: نفس الزحمة للكل، وانسخ نتيجتك وشاركها مع ربعك\n• ٣ تلميحات مجانية كل يوم\n• بدون إعلانات، وتلعبها بدون إنترنت، على الآيفون والآيباد\n\nVIP زحمة (اشتراك اختياري، أسبوعي أو شهري): تلميحات بلا حد، قلب زيادة تكمّل فيه إذا انصدمت، قلب رابع في كل مرحلة، لقب ذهبي، والوايت الذهبي.\nينخصم المبلغ من حسابك في أبل عند تأكيد الشراء، والاشتراك يتجدد تلقائياً بنفس السعر إلا إذا لغيته قبل نهاية المدة بـ٢٤ ساعة على الأقل. تقدر تديره وتلغيه من إعدادات حسابك في أي وقت.\n\nشروط الاستخدام: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nسياسة الخصوصية: https://msh94q-png.github.io/zahma/privacy.html"
+  }
+ },
+ "supportUrl": "https://msh94q-png.github.io/zahma/",
+ "privacyPolicyUrl": "https://msh94q-png.github.io/zahma/privacy.html",
+ "copyright": "2026 Zahma",
+ "categories": [
+  "GAMES",
+  "GAMES_PUZZLE",
+  "GAMES_CASUAL"
+ ],
+ "notes": "Zahma is an offline Arabic puzzle game. No account or sign-in is needed.\nHow to play: tap «يلا نبدأ» (Let's start), then tap a car whose way out is clear. It drives out in the direction of its arrow. Tapping a blocked car costs a heart.\nShop and subscription: tap «المتجر» at the top of the game screen, choose weekly «أسبوعي» or monthly «شهري», then «اشترك». Restore purchases («استرجاع المشتريات»), Privacy Policy and Terms of Use links are at the bottom of the shop.\nThe game has no ads, no user-generated content and collects no data."
+}

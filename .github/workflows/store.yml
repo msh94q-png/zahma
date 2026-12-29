@@ -1,0 +1,26 @@
+name: App Store page
+
+# Fills the store page from docs/store.json (tools/asc_store.py). It never submits the game.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          python3 -m venv /tmp/v && /tmp/v/bin/pip install -q pyjwt cryptography
+          /tmp/v/bin/python tools/asc_store.py | tee /tmp/store.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: log
+          path: /tmp/store.log
