@@ -130,7 +130,7 @@ SUBS = [  # product id, period, level, SAR price, Arabic name, English name
     ("zahma_vip_monthly", "ONE_MONTH", 1, "24.99", "VIP شهري", "VIP Monthly"),
     ("zahma_vip_weekly", "ONE_WEEK", 2, "8.99", "VIP أسبوعي", "VIP Weekly"),
 ]
-SUB_DESC = ("بدون إعلانات، تلميحات بلا حد، قلب رابع ولقب ذهبي", "No ads, unlimited hints, a 4th heart and a gold title")
+SUB_DESC = ("تلميحات بلا حد وقلب رابع ولقب ذهبي", "Unlimited hints, a 4th heart, gold title")
 
 
 def subscriptions(app, shot, territories):
@@ -206,6 +206,6 @@ if __name__ == "__main__":
             sys.exit("no App Store Connect app for " + BUNDLE)
         shot = open(sys.argv[2], "rb").read()
         territories = [t["id"] for t in all_pages("/v1/territories?limit=200")]
-        noads(app, shot, territories)
+        # noads(...) comes back when the game gets ads
         subscriptions(app, shot, territories)
     print("FAILED STEPS:", FAILED)

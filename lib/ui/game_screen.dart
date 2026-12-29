@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../game/game.dart';
 import '../game/level.dart';
@@ -14,6 +16,9 @@ import '../services/iap.dart';
 import '../services/save.dart';
 import '../services/sfx.dart';
 import 'parts.dart';
+
+const _privacyUrl = 'https://msh94q-png.github.io/zahma/privacy.html';
+const _termsUrl = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 
 enum Ov { none, start, win, lose, shop, offer, buy, rank }
 
@@ -77,6 +82,50 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     })
       ..start();
     _startLevel(false);
+    final shot = kDebugMode ? Platform.environment['SHOT'] : null;
+    if (shot != null) _demo(shot);
+  }
+
+  /// Store pictures (debug builds on the simulator only): the SHOT environment variable names the scene.
+  void _demo(String scene) {
+    S.lvl = switch (scene) { 'camel' => 13, 'sea' => 17, 'night' => 21, 'rain' => 23, 'rank' => 41, _ => 14 };
+    S.snd = false;
+    ov = scene == 'start' ? Ov.start : Ov.none;
+    _startLevel(scene == 'daily');
+    tip = null;
+    _tipT?.cancel();
+    if (scene == 'start' || scene == 'daily') return;
+    Future.delayed(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      switch (scene) {
+        case 'crash':
+          final l = g.level!, grid = g.grid();
+          final c = l.cars.firstWhere((c) => c.path(l.size).any((p) => grid[p[1]][p[0]] >= 0));
+          g.tap(g.pos(c));
+          Timer(const Duration(milliseconds: 600), () {
+            _bubbleT?.cancel();
+            bubble = _crashLines[2];
+          });
+        case 'win':
+          stars = 3;
+          g.time = 47;
+          winTitle = 'كفو! بدون ولا صدمة';
+          winLine = _winLines[1];
+          g.confetti();
+          setState(() => ov = Ov.win);
+        case 'rank':
+          setState(() => ov = Ov.rank);
+        case 'shop':
+          setState(() => ov = Ov.shop);
+      }
+    });
+  }
+
+  Future<void> _open(String url) async {
+    try {
+      if (await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) return;
+    } catch (_) {}
+    _toast('ما قدرنا نفتح الصفحة، تأكد من الإنترنت');
   }
 
   @override
@@ -577,7 +626,9 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
               ),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text(w ? 'أسبوعي' : 'شهري', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                Text(w ? Iap.i.price(Pid.vipWeek, '٩ ر.س') : '${Iap.i.price(Pid.vipMonth, '٢٥ ر.س')} · توفّر أكثر',
+                Text(w
+                        ? '${Iap.i.price(Pid.vipWeek, kDebugMode ? '٨٫٩٩ ر.س' : '…')} كل أسبوع'
+                        : '${Iap.i.price(Pid.vipMonth, kDebugMode ? '٢٤٫٩٩ ر.س' : '…')} كل شهر',
                     style: const TextStyle(color: cGold, fontSize: 13)),
               ]),
             ),
@@ -614,7 +665,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
               kind: BtnKind.gold),
         ]),
       ),
-      const Text('الاشتراك يتجدد تلقائياً، وتقدر تلغيه في أي وقت من إعدادات المتجر في جوالك.',
+      const Text('الاشتراك يتجدد تلقائياً بنفس السعر لين تلغيه. تقدر تلغيه في أي وقت من إعدادات حسابك في المتجر، قبل التجديد بيوم على الأقل.',
           textAlign: TextAlign.center, style: smallStyle),
       Btn.text('رجوع للعبة', () => setState(() => ov = Ov.none), kind: BtnKind.ghost),
       Wrap(alignment: WrapAlignment.center, children: [
@@ -627,7 +678,14 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
               padding: EdgeInsets.all(8),
               child: Text('استرجاع المشتريات', style: TextStyle(color: cMute, decoration: TextDecoration.underline))),
         ),
-        if (kDebugMode)
+        for (final link in const [('سياسة الخصوصية', _privacyUrl), ('شروط الاستخدام', _termsUrl)])
+          GestureDetector(
+            onTap: () => _open(link.$2),
+            child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Text(link.$1, style: const TextStyle(color: cMute, decoration: TextDecoration.underline))),
+          ),
+        if (kDebugMode && !Platform.environment.containsKey('SHOT'))
           GestureDetector(
             onTap: () {
               S.noAds = false;

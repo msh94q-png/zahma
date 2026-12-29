@@ -1,0 +1,40 @@
+name: Store pictures
+
+# Opens the real game on iPhone and iPad simulators and takes the App Store pictures.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  shots:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+      - name: Newest Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_2[6-9]*.app | grep -viE 'beta|_rc' | sort -V | tail -1)"
+          xcrun simctl list devices available | grep -E "Pro Max|iPad Pro 13|^--"
+      - run: flutter build ios --simulator --debug
+      - name: Take pictures
+        env:
+          APP: build/ios/iphonesimulator/Runner.app
+          ID: com.zahma.game
+          SCENES: start camel crash sea night rain daily win rank shop
+        run: bash tools/shots.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots

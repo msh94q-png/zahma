@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:in_app_purchase/in_app_purchase.dart';
 
+import 'save.dart';
+
 /// Product ids. Create the same ids in App Store Connect and Google Play Console.
 class Pid {
   static const noAds = 'zahma_noads'; // one-time (non-consumable)
@@ -32,6 +34,8 @@ class Iap {
       for (final p in r.productDetails) {
         products[p.id] = p;
       }
+      // A renewed subscription: ask the store what is still active (no sign-in window, no message).
+      if (Save.i.vipUntil > 0 && !Save.i.vip) await restore();
     } catch (_) {
       available = false;
     }
