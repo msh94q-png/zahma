@@ -1,0 +1,63 @@
+# Second builder, used when GitHub has no free Mac (free plan: 250 M2 minutes a month).
+# Needs a variable group named "appstore" in Codemagic (all three marked Secret), filled in by the account owner:
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the full text of the .p8 file)
+workflows:
+  release:
+    name: Store pictures, then upload to TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 25
+    environment:
+      xcode: latest
+      flutter: 3.50.1
+      groups:
+        - appstore
+    scripts:
+      - name: Apple key is there
+        script: test -n "$ASC_KEY_P8" && test -n "$ASC_KEY_ID" && test -n "$ASC_ISSUER_ID"
+      - name: Tests
+        script: flutter test
+      - name: Build for the simulator
+        script: flutter build ios --simulator --debug
+      - name: Pictures on iPhone and iPad (also proves the game opens)
+        script: |
+          export APP=build/ios/iphonesimulator/Runner.app ID=com.zahma.game
+          export SCENES="start camel crash sea night rain daily win rank shop"
+          bash tools/shots.sh
+      - name: Archive (unsigned)
+        script: |
+          set -eo pipefail
+          BUILD=$((100 + PROJECT_BUILD_NUMBER))   # GitHub uses the low numbers
+          flutter build ios --release --no-codesign --build-number=$BUILD
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner \
+            -sdk iphoneos -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/App.xcarchive DEVELOPMENT_TEAM=R5S8VF5T8B \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive 2>&1 | tee archive.log | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)"
+          plutil -p build/App.xcarchive/Info.plist | grep Version
+      - name: Sign and upload to App Store Connect
+        script: |
+          set -o pipefail
+          trap 'rm -rf ~/.appstoreconnect' EXIT
+          mkdir -p ~/.appstoreconnect/private_keys
+          KEY=~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY"
+          cat > export.plist <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>R5S8VF5T8B</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath build/App.xcarchive \
+            -exportOptionsPlist export.plist -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee export.log | grep -E "error:|EXPORT (SUCCEEDED|FAILED)|Upload succeeded"
+    artifacts:
+      - "*.log"
+      - shots/*.png
