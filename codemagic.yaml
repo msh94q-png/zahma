@@ -21,7 +21,7 @@ workflows:
       - name: Pictures on iPhone and iPad (also proves the game opens)
         script: |
           export APP=build/ios/iphonesimulator/Runner.app ID=com.zahma.game
-          export SCENES="start camel crash sea night rain daily win rank shop"
+          export SCENES="start"   # store pictures are drawn by tools/store_shots_test.dart
           bash tools/shots.sh
       - name: Archive (unsigned)
         script: |
